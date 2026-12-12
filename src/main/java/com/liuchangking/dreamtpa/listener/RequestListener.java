@@ -17,10 +17,11 @@ public class RequestListener implements Listener {
     @EventHandler
     public void onPlayerMove(PlayerMoveEvent event) {
         Player player = event.getPlayer();
-        if (plugin.getRequestByRequester(player.getUniqueId()) == null) {
+        if (event.getTo() == null) {
             return;
         }
-        if (event.getFrom().getBlockX() != event.getTo().getBlockX()
+        if (!java.util.Objects.equals(event.getFrom().getWorld(), event.getTo().getWorld())
+                || event.getFrom().getBlockX() != event.getTo().getBlockX()
                 || event.getFrom().getBlockY() != event.getTo().getBlockY()
                 || event.getFrom().getBlockZ() != event.getTo().getBlockZ()) {
             plugin.cancelMovingRequest(player);

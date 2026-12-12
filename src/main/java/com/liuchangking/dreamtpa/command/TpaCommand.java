@@ -21,6 +21,10 @@ public class TpaCommand implements CommandExecutor, TabCompleter {
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        if (args.length == 1 && args[0].equalsIgnoreCase("status") && sender.hasPermission("dreamtpa.admin")) {
+            plugin.status(sender);
+            return true;
+        }
         if (args.length == 1 && args[0].equalsIgnoreCase("reload")) {
             if (!sender.hasPermission("dreamtpa.admin")) {
                 MessageUtil.sendWrongMsg(sender, "你没有权限使用该命令");

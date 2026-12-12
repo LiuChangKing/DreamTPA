@@ -18,6 +18,8 @@ public class TeleportRequest {
     private final Location origin;
     private final long createdAt;
     private final long expiresAt;
+    private final UUID requestId = UUID.randomUUID();
+    private RequestBinding binding;
 
     public TeleportRequest(Player requester, UUID targetUuid, String targetName, String targetServerId, int expireSeconds) {
         this.requester = requester;
@@ -34,6 +36,10 @@ public class TeleportRequest {
     public Player getRequester() {
         return requester;
     }
+
+    public UUID getRequestId() { return binding == null ? requestId : binding.id(); }
+    public RequestBinding getBinding() { return binding; }
+    public void setBinding(RequestBinding binding) { this.binding = binding; }
 
     public UUID getRequesterUuid() {
         return requesterUuid;

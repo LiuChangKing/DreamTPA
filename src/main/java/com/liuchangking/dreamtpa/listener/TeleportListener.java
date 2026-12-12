@@ -18,6 +18,7 @@ public class TeleportListener implements Listener {
 
     @EventHandler
     public void onPlayerJoin(PlayerJoinEvent event) {
+        plugin.playerJoined(event.getPlayer());
         if (!plugin.isCrossServerMode()) {
             return;
         }
@@ -25,9 +26,13 @@ public class TeleportListener implements Listener {
         if (plugin.wasFastConsumed(player.getUniqueId())) {
             return;
         }
-        Location loc = plugin.pollPendingTeleport(player.getUniqueId());
-        if (loc != null) {
-            Bukkit.getScheduler().runTask(plugin, () -> player.teleport(loc));
-        }
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            if (!player.isOnline() || plugin.wasFastConsumed(player.getUniqueId())) return;
+            Location loc = plugin.consumeArrival(player.getUniqueId());
+            if (loc != null) plugin.completeArrival(player.getUniqueId(), player.teleport(loc));
+        });
     }
+
+    @EventHandler
+    public void onPlayerQuit(org.bukkit.event.player.PlayerQuitEvent event) { plugin.playerQuit(event.getPlayer()); }
 }

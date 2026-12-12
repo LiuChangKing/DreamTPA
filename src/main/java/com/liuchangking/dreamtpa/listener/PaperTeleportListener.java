@@ -38,15 +38,19 @@ public class PaperTeleportListener implements Listener {
     private void handle(Event event) {
         try {
             Player player = (Player) event.getClass().getMethod("getPlayer").invoke(event);
-            Location loc = plugin.peekPendingTeleport(player.getUniqueId());
+            Location loc = plugin.consumeArrival(player.getUniqueId());
             if (loc == null || loc.getWorld() == null) {
                 return;
             }
-            event.getClass().getMethod("setSpawnLocation", Location.class).invoke(event, loc);
-            plugin.removePendingTeleport(player.getUniqueId());
-            plugin.markFastConsumed(player.getUniqueId());
+            try {
+                event.getClass().getMethod("setSpawnLocation", Location.class).invoke(event, loc);
+                plugin.completeArrival(player.getUniqueId(), true);
+            } catch (Throwable error) {
+                plugin.completeArrival(player.getUniqueId(), false);
+            }
         } catch (Throwable ignored) {
-            // Keep the pending teleport so PlayerJoinEvent can use the normal fallback.
+            // Reflection failure before claiming a ticket leaves it available to the join fallback.
+            // A failed setSpawnLocation after claiming is explicitly cancelled above.
         }
     }
 }

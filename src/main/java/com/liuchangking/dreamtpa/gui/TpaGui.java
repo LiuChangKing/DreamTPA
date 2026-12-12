@@ -27,6 +27,7 @@ public class TpaGui implements Listener {
     private static final String INBOX_TITLE = "传送请求 - 收到的请求";
     private static final String REMOTE_PREFIX = "remote:";
     private static final String LOCAL_PREFIX = "local:";
+    private static final int PLAYERS_PER_PAGE = 45;
 
     private final DreamTPA plugin;
     private final Set<UUID> viewingInbox = new HashSet<>();
@@ -54,17 +55,31 @@ public class TpaGui implements Listener {
     }
 
     public void openSend(Player player) {
+        openSendPage(player, List.copyOf(plugin.getAvailablePlayerNames(player)), 0);
+    }
+
+    private void openSendPage(Player player, List<String> players, int requestedPage) {
         viewingInbox.remove(player.getUniqueId());
+        int pages = Math.max(1, (players.size() + PLAYERS_PER_PAGE - 1) / PLAYERS_PER_PAGE);
+        int page = Math.max(0, Math.min(requestedPage, pages - 1));
         CrossPlatformMenu<String> menu = CrossUI.stringMenu(player)
                 .title(SEND_TITLE)
-                .content(List.of("选择要申请传送到的玩家"));
+                .content(List.of("选择要申请传送到的玩家", "第 " + (page + 1) + "/" + pages + " 页"));
         menu.buttonAt(4, Material.NAME_TAG, "手动输入玩家名", "manual");
-        List<String> players = plugin.getAvailablePlayerNames(player);
+        menu.buttonAt(2, Material.PAPER, "第 " + (page + 1) + "/" + pages + " 页", "page");
+        menu.buttonAt(6, Material.SUNFLOWER, "刷新玩家列表", "refresh");
+        if (page > 0) {
+            menu.buttonAt(0, Material.ARROW, "上一页", "previous");
+        }
+        if (page + 1 < pages) {
+            menu.buttonAt(8, Material.ARROW, "下一页", "next");
+        }
         if (players.isEmpty()) {
             menu.buttonAt(13, Material.BARRIER, "当前没有可申请的玩家", "empty");
         } else {
             int slot = 9;
-            for (String name : players) {
+            for (String name : players.subList(page * PLAYERS_PER_PAGE,
+                    Math.min((page + 1) * PLAYERS_PER_PAGE, players.size()))) {
                 menu.buttonAt(slot++, Material.ENDER_PEARL, name, "send:" + name);
             }
         }
@@ -72,6 +87,13 @@ public class TpaGui implements Listener {
             String payload = event.getPayload();
             if ("manual".equals(payload)) {
                 openManualInput(player);
+            } else if ("refresh".equals(payload)) {
+                openSend(player);
+            } else if ("previous".equals(payload)) {
+                openSendPage(player, players, page - 1);
+            } else if ("next".equals(payload)) {
+                // Keep this view's snapshot stable; sendRequest rechecks live availability.
+                openSendPage(player, players, page + 1);
             } else if (payload != null && payload.startsWith("send:")) {
                 if (plugin.sendRequest(player, payload.substring("send:".length()))) {
                     closeCurrentMenu(player);
@@ -100,7 +122,7 @@ public class TpaGui implements Listener {
                             "§7来源: §a当前服务器",
                             "§a左键接受",
                             "§c右键拒绝"),
-                    LOCAL_PREFIX + request.getRequesterUuid());
+                    LOCAL_PREFIX + request.getRequestId());
         }
         for (RemoteTeleportRequest request : plugin.getRemoteRequests(player.getUniqueId())) {
             String requester = request.getRequesterName();
@@ -110,7 +132,7 @@ public class TpaGui implements Listener {
                             "§7来源: §b其他服务器",
                             "§a左键接受",
                             "§c右键拒绝"),
-                    REMOTE_PREFIX + request.getRequesterUuid());
+                    REMOTE_PREFIX + request.getBinding().id());
         }
 
         if (slot == 0) {
